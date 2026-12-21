@@ -1,0 +1,14 @@
+:root { --brand: #0f766e; }
+body { background: #f3f6f6; }
+.navbar { background: var(--brand); }
+.btn-brand { background: var(--brand); color: #fff; border-color: var(--brand); }
+.btn-brand:hover, .btn-brand:focus { background: #0b5f59; color: #fff; }
+.btn-brand:disabled { background: var(--brand); color: #fff; opacity: .65; }
+.card { border: 0; box-shadow: 0 1px 4px rgba(0, 0, 0, .08); border-radius: 14px; }
+.slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.slot-grid .btn { padding: 10px 0; font-weight: 600; }
+.slot-grid .btn:disabled { opacity: .35; text-decoration: line-through; }
+.summary-box { background: #ecfdf5; border-left: 4px solid var(--brand); white-space: pre-wrap; border-radius: 8px; }
+.note { border-left: 3px solid #cbd5d5; padding-left: 10px; white-space: pre-wrap; }
+#toast { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 2000; width: min(92vw, 420px); }
+.app-modal { background: rgba(0, 0, 0, .5); }
