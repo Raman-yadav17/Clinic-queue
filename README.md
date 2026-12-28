@@ -1,6 +1,8 @@
 # ClinicQueue
 
-A clinic appointment system: patients book slots, staff and doctors see the day's queue, and AI can summarise each patient's notes.
+A clinic appointment system: patients book slots, staff and doctors see the day's queue, and AI can summarise each patient's notes (via Groq).
+
+**Live demo:** https://clinic-queue-production-747457fa.up.railway.app
 Spring Boot 3 (Java 17+), JPA/MySQL, and a React (Vite) frontend. One jar serves both the API and the website, so there is one link to deploy.
 
 ## Run locally (VS Code)
@@ -37,9 +39,9 @@ Public sign-up only ever creates patients. Staff, doctor and admin accounts cann
 | `DB_URL` | e.g. `jdbc:mysql://HOST:3306/clinic?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Kolkata` |
 | `DB_USER` / `DB_PASSWORD` | database credentials |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | creates the first admin at startup if none exists |
-| `ANTHROPIC_API_KEY` | optional. Enables AI summaries (without it a basic summary is shown, labelled "Basic") |
-| `CLAUDE_MODEL` | optional, default `claude-haiku-5-5` |
-| `SEED_DEMO` | default `false`. Set `true` only to load fake demo data on an empty database |
+| `GROQ_API_KEY` | optional. Enables AI summaries (without it a basic summary is shown, labelled "Basic") |
+| `GROQ_MODEL` | optional, default `openai/gpt-oss-120b` |
+| `SEED_DEMO` | default `false`. Set `true` only to load fake demo data on an empty database. Demo accounts have known passwords, so never enable it on a public deployment |
 | `PORT` | set by most hosts automatically |
 
 ## How double booking is prevented
@@ -54,7 +56,7 @@ Run the proof: `mvn test` (8 threads fight for one slot, exactly one wins). It n
 
 Any host that runs Docker works (Railway, Render, Fly.io):
 
-1. Push this folder to a private GitHub repo.
+1. Push this folder to a GitHub repo.
 2. Create a web service from the repo (it picks up the `Dockerfile`, which also builds the React app).
 3. Add a MySQL database and set `DB_URL`, `DB_USER`, `DB_PASSWORD`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
 4. Open the URL it gives you and log in as the admin to add doctors and staff.
@@ -81,4 +83,4 @@ Any host that runs Docker works (Railway, Render, Fly.io):
 - There is no change-password or forgot-password feature yet.
 - One clinic per deployment (single tenant).
 - Real patient data would need consent, encryption and compliance (for example India's DPDP Act).
-- The AI call sends only note text, never the patient's name or email.
+- The AI call does not send the patient's name or email fields, but note text is sent to Groq as written.

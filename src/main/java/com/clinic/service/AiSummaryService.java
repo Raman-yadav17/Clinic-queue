@@ -1,13 +1,5 @@
 package com.clinic.service;
 
-import com.clinic.model.PatientNote;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -16,10 +8,19 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import com.clinic.model.PatientNote;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 /**
- * Summarises a patient's notes. Uses the Anthropic Messages API when ANTHROPIC_API_KEY is set,
+ * Summarises a patient's notes. Uses the Groq chat completions API when GROQ_API_KEY is set,
  * otherwise (or on any failure) falls back to a basic offline summary so the demo never breaks.
- * Privacy: only the note text is sent - never the patient's name or email.
+ * Privacy: the patient's name and email fields are not sent, but the note text is sent as written.
  */
 @Service
 public class AiSummaryService {
@@ -27,6 +28,7 @@ public class AiSummaryService {
     public record Summary(String text, String source) {}
 
     private static final Logger log = LoggerFactory.getLogger(AiSummaryService.class);
+    private static final String API_URL = "https://api.groq.com/openai/v1/chat/completions";
     private static final String SYSTEM_PROMPT = """
             You summarise clinic notes for a busy doctor. Reply with exactly 3 short bullet points
             (start each with "- "): 1) key conditions or complaints, 2) medications or treatments mentioned,
@@ -69,14 +71,17 @@ public class AiSummaryService {
         }
         String body = mapper.writeValueAsString(Map.of(
                 "model", model,
-                "max_tokens", 300,
-                "system", SYSTEM_PROMPT,
-                "messages", List.of(Map.of("role", "user", "content", sb.toString()))));
+                // gpt-oss models spend part of this budget on reasoning, so leave headroom
+                "max_completion_tokens", 1024,
+                "reasoning_effort", "low",
+                "include_reasoning", false,
+                "messages", List.of(
+                        Map.of("role", "system", "content", SYSTEM_PROMPT),
+                        Map.of("role", "user", "content", sb.toString()))));
 
-        HttpRequest request = HttpRequest.newBuilder(URI.create("https://api.anthropic.com/v1/messages"))
+        HttpRequest request = HttpRequest.newBuilder(URI.create(API_URL))
                 .timeout(Duration.ofSeconds(20))
-                .header("x-api-key", apiKey)
-                .header("anthropic-version", "2023-06-01")
+                .header("authorization", "Bearer " + apiKey)
                 .header("content-type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body))
                 .build();
@@ -85,8 +90,8 @@ public class AiSummaryService {
         if (response.statusCode() / 100 != 2) {
             throw new IllegalStateException("HTTP " + response.statusCode() + ": " + response.body());
         }
-        JsonNode text = mapper.readTree(response.body()).path("content").path(0).path("text");
-        if (text.isMissingNode() || text.asText().isBlank()) {
+        JsonNode text = mapper.readTree(response.body()).path("choices").path(0).path("message").path("content");
+        if (!text.isTextual() || text.asText().isBlank()) {
             throw new IllegalStateException("Empty response from model");
         }
         return text.asText().trim();
