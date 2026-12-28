@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api.js';
+import AssistantChat from '../assistant/AssistantChat.jsx';
 import { useToast } from '../toast.jsx';
 import { STATUS_COLOR, STATUS_LABEL, hhmm, todayStr, ymd } from '../utils.js';
 
@@ -73,6 +74,13 @@ export default function PatientView() {
 
   return (
     <>
+      <AssistantChat
+        onBooked={() => {
+          loadSlots();
+          loadMine();
+        }}
+      />
+
       <div className="card p-3 mb-3">
         <h5 className="mb-3">Book an appointment</h5>
         <div className="row g-2 mb-3">
